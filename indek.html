@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rindev Sample - Official App</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2F6BFF;
+            --primary-light: #EBF1FF;
+            --accent: #FF7A00;
+            --accent-light: #FFF3E6;
+            --white: #ffffff; 
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --gray: #94A3B8;
+            --light-bg: #F8FAFC;
+            --radius-sm: 12px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --shadow-sm: 0 4px 12px rgba(47, 107, 255, 0.05);
+            --shadow-md: 0 8px 24px rgba(47, 107, 255, 0.1);
+            --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.15);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        html, body { 
+            width: 100%; 
+            height: 100%;
+            background-color: #0F172A;
+            overflow-x: hidden;
+        }
+
+        body { 
+            display: flex; 
+            justify-content: center; 
+            align-items: flex-start;
+        }
+
+        body.no-scroll { overflow: hidden; }
+
+        .app-shell {
+            width: 100%;
+            max-width: 380px; 
+            min-height: 100vh;
+            position: relative;
+            background: 
+                linear-gradient(180deg, 
+                    rgba(15,23,42,0.65) 0%, 
+                    rgba(30,50,100,0.45) 40%, 
+                    rgba(15,23,42,0.85) 100%),
+                url('https://i.pinimg.com/736x/88/ab/1a/88ab1a1bfd783b27b407eb3cd1d73a6a.jpg') no-repeat center top;
+            background-size: cover;
+            background-attachment: scroll;
+            box-shadow: 0 0 60px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .app-content-overlay {
+            flex: 1;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        #welcome-popup {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: rgba(15, 23, 42, 0.75); z-index: 3000; display: flex;
+            justify-content: center; align-items: center; padding: 20px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .popup-card { 
+            background: var(--white); border-radius: var(--radius-lg); 
+            padding: 30px 24px; text-align: center; width: 100%; max-width: 340px; 
+            box-shadow: var(--shadow-lg); animation: zoomIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); margin: auto; 
+        }
+        @keyframes zoomIn { from {transform: scale(0.9); opacity: 0;} to {transform: scale(1); opacity: 1;} }
+        .popup-card img { width: 100%; border-radius: var(--radius-md); margin-bottom: 20px; max-height: 180px; object-fit: cover; }
+
+        header { 
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; 
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 20px rgba(47, 107, 255, 0.06); 
+            border-bottom: 1px solid rgba(255,255,255,0.5);
+        }
+        header h1 { color: var(--primary); font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+
+        .lang-switch { display: flex; gap: 4px; background: rgba(15, 23, 42, 0.05); padding: 4px; border-radius: 30px; }
+        .lang-btn { padding: 4px 12px; border-radius: 20px; border: none; font-size: 11px; font-weight: 700; cursor: pointer; background: transparent; color: var(--text-muted); transition: var(--transition); }
+        .lang-btn.active { background: var(--primary); color: white; box-shadow: 0 2px 8px rgba(47, 107, 255, 0.25); }
+
+        .nav-section { padding: 20px 16px 10px 16px; display: flex; flex-direction: column; gap: 12px; }
+        .flex-row { display: flex; gap: 10px; }
+        
+        .card-opt { 
+            flex: 1; background: var(--white); padding: 14px; border-radius: var(--radius-md); 
+            text-align: center; border: 2px solid transparent; cursor: pointer; 
+            box-shadow: var(--shadow-sm); transition: var(--transition); color: var(--text-muted);
+        }
+        .card-opt h3 { font-size: 13px; font-weight: 600; }
+        .card-opt.active { border-color: var(--primary); background: var(--white); color: var(--primary); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+
+        .tab { 
+            flex: 1; padding: 12px; text-align: center; background: rgba(255, 255, 255, 0.5); 
+            border-radius: 30px; cursor: pointer; font-weight: 600; color: var(--text-muted); 
+            border: 1px solid rgba(47, 107, 255, 0.1); transition: var(--transition); font-size: 13px;
+        }
+        .tab.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 14px rgba(47, 107, 255, 0.25); }
+
+        .menu-container { padding: 10px 16px 140px 16px; }
+        .menu-card { 
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-radius: var(--radius-md); padding: 16px; display: flex; justify-content: space-between; 
+            align-items: center; margin-bottom: 12px; box-shadow: var(--shadow-sm); border: 1px solid rgba(255,255,255,0.6);
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; transition: var(--transition);
+        }
+        .menu-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: rgba(47, 107, 255, 0.2); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+        .menu-info h4 { font-size: 15px; color: var(--text); font-weight: 600; }
+        .menu-info p { color: var(--primary); font-weight: 700; font-size: 14px; margin-top: 4px; }
+        
+        .btn-add { 
+            background: var(--primary); color: white; border: none; width: 36px; height: 36px; 
+            border-radius: var(--radius-sm); font-size: 20px; font-weight: 500; cursor: pointer; 
+            transition: var(--transition); box-shadow: 0 4px 12px rgba(47, 107, 255, 0.2);
+        }
+        .btn-add:hover { background: #1A54F0; transform: scale(1.05); }
+        .btn-add:active { transform: scale(0.95); }
+
+        .cart-float { 
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); 
+            width: 88%; max-width: 340px; background: linear-gradient(135deg, var(--primary), #1A54F0); 
+            color: white; padding: 16px 24px; border-radius: var(--radius-lg); 
+            display: none; justify-content: space-between; align-items: center; 
+            z-index: 150; box-shadow: 0 12px 28px rgba(47, 107, 255, 0.35); 
+            border: 1px solid rgba(255, 255, 255, 0.15); transition: var(--transition); cursor: pointer;
+        }
+        .cart-float:hover { transform: translateX(-50%) translateY(-2px); box-shadow: 0 16px 32px rgba(47, 107, 255, 0.45); }
+        .cart-float span { font-size: 13px; font-weight: 500; opacity: 0.9; }
+        .cart-float strong { font-size: 16px; font-weight: 700; }
+
+        .cart-item-row { display: flex; justify-content: space-between; align-items: center; background: var(--light-bg); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 8px; border: 1px solid #E2E8F0; }
+        .cart-item-info h5 { font-size: 13px; color: var(--text); font-weight: 600; }
+        .cart-item-info p { font-size: 12px; color: var(--primary); font-weight: 700; }
+        .cart-control { display: flex; align-items: center; gap: 8px; }
+        .btn-qty { width: 26px; height: 26px; border-radius: 6px; border: none; font-weight: 700; cursor: pointer; transition: var(--transition); }
+        .btn-qty.minus { background: #F1F5F9; color: var(--text); }
+        .btn-qty.plus { background: var(--primary-light); color: var(--primary); }
+        .btn-del { background: #FEE2E2; color: #EF4444; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
+
+        .modal-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(15, 23, 42, 0.6); display: none; z-index: 1000; 
+            justify-content: center; align-items: flex-end; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        }
+        .modal-body { 
+            background: var(--white); width: 100%; max-width: 100%; 
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 26px 22px; 
+            max-height: 85vh; overflow-y: auto; box-shadow: 0 -8px 32px rgba(0,0,0,0.15);
+            animation: sheetUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .pay-btn { 
+            width: 100%; padding: 14px 16px; border-radius: var(--radius-md); border: 1.5px solid #E2E8F0; 
+            margin-top: 10px; background: var(--white); text-align: left; font-weight: 600; cursor: pointer; 
+            display: flex; justify-content: space-between; align-items: center; transition: var(--transition); 
+            color: var(--text-muted); font-size: 14px;
+        }
+        .pay-btn:hover { border-color: var(--primary); background: var(--light-bg); }
+        .pay-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+        .bank-box { background: var(--light-bg); padding: 14px; border-radius: var(--radius-md); margin-top: 12px; border: 1.5px dashed var(--gray); font-size: 13px; display: none; color: var(--text); font-weight: 500; }
+        .btn-copy { background: var(--primary); color: white; border: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; float: right; font-size: 11px; font-weight: 600; }
+
+        .btn-checkout { 
+            background: linear-gradient(135deg, var(--accent), #E06C00); color: white; border: none; padding: 16px; 
+            border-radius: var(--radius-md); width: 100%; font-weight: 700; font-size: 15px; margin-top: 24px; cursor: pointer; 
+            box-shadow: 0 6px 20px rgba(255,118,0,0.3); transition: var(--transition); letter-spacing: 0.3px;
+        }
+        .btn-checkout:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,118,0,0.4); }
+        .btn-checkout:active { transform: translateY(0); }
+
+        .fullscreen-view { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.8); 
+            z-index: 2000; display: none; justify-content: center; align-items: center; padding: 24px; 
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        }
+        .qr-card { 
+            background: var(--white); padding: 28px 22px; border-radius: var(--radius-lg); 
+            text-align: center; width: 100%; max-width: 320px; box-shadow: var(--shadow-lg); animation: zoomIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .qr-card h3 { font-size: 16px; font-weight: 700; color: var(--text); }
+        
+        .qr-placeholder {
+            width: 100%; height: 220px; background: #F1F5F9; border: 2.5px dashed #CBD5E1; 
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            color: #94A3B8; font-weight: 800; font-size: 18px; margin: 15px 0; letter-spacing: 1px;
+        }
+
+        .form-input { 
+            width: 100%; margin-top: 12px; padding: 14px; border-radius: var(--radius-md); border: 1.5px solid #E2E8F0; 
+            outline: none; font-family: inherit; font-size: 13px; box-sizing: border-box; transition: var(--transition); background: var(--light-bg);
+        }
+        .form-input:focus { border-color: var(--primary); background: var(--white); box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.12); }
+        textarea.form-input { resize: none; }
+
+        /* FLOATING CHATBOT AI */
+        .bot-badge {
+            position: fixed; bottom: 90px; right: 20px; width: 64px; height: 64px; background: white; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center; box-shadow: 0 8px 28px rgba(47, 107, 255, 0.45); 
+            cursor: pointer; z-index: 1200; transition: var(--transition); border: 3px solid var(--primary); overflow: hidden;
+        }
+        .bot-badge img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .bot-badge:hover { transform: scale(1.12); box-shadow: 0 12px 32px rgba(47,107,255,0.55); }
+        
+        .bot-promo-bubble {
+            position: fixed; bottom: 162px; right: 16px; background: white; border-radius: 16px 16px 4px 16px;
+            padding: 10px 14px; max-width: 210px; box-shadow: 0 6px 24px rgba(47,107,255,0.2); border: 1px solid rgba(47,107,255,0.15);
+            z-index: 1199; font-size: 12px; line-height: 1.5; color: var(--text); opacity: 0; transform: translateY(10px) scale(0.95);
+            transition: all 0.4s cubic-bezier(0.16,1,0.3,1); pointer-events: none;
+        }
+        .bot-promo-bubble.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+        .bot-promo-bubble .bubble-name { font-weight: 800; color: var(--primary); font-size: 11px; margin-bottom: 3px; display: block; }
+        .bot-promo-bubble .bubble-close { position: absolute; top: 6px; right: 8px; background: none; border: none; color: var(--gray); font-size: 12px; cursor: pointer; font-weight: 700; }
+        .bot-promo-bubble::after { content: ''; position: absolute; bottom: -8px; right: 24px; width: 0; height: 0; border-left: 8px solid transparent; border-top: 8px solid white; }
+        
+        .bot-panel {
+            position: fixed; bottom: 158px; right: 20px; width: 320px; height: 420px; background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+            display: none; flex-direction: column; z-index: 1100; border: 1px solid rgba(47, 107, 255, 0.2);
+            overflow: hidden; animation: zoomIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .bot-header { background: var(--primary); color: white; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+        .bot-close { background: transparent; border: none; color: white; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .bot-logs { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: rgba(248, 250, 252, 0.6); }
+        .msg-bubble { max-width: 80%; padding: 10px 14px; border-radius: var(--radius-md); font-size: 12px; line-height: 1.5; word-wrap: break-word; }
+        .msg-bubble.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .msg-bubble.ai { background: white; color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #E2E8F0; white-space: pre-line; }
+        .bot-input-area { padding: 10px; display: flex; gap: 8px; align-items: center; background: white; border-top: 1px solid #E2E8F0; flex-shrink: 0; }
+        .bot-input-area input { flex: 1; min-width: 0; border: 1px solid #E2E8F0; padding: 10px 14px; border-radius: 30px; outline: none; font-size: 12px; }
+        .bot-send { flex-shrink: 0; background: var(--primary); color: white; border: none; padding: 10px 16px; border-radius: 30px; font-weight: 600; font-size: 12px; cursor: pointer; white-space: nowrap; }
+        
+        footer { text-align: center; padding: 24px; font-size: 11px; color: rgba(255,255,255,0.7); font-weight: 600; letter-spacing: 0.5px; }
+        .typing-indicator { font-style: italic; color: #888; }
+    </style>
+</head>
+<body class="no-scroll">
+
+<div class="app-shell">
+    <div class="app-content-overlay">
+        
+        <div id="welcome-popup">
+            <div class="popup-card">
+                <img src="https://uploads.onecompiler.io/44myqfdqp/44p6z6vx3/1000220283.gif" alt="Welcome">
+                <h2 id="pop-title">Selamat Datang!</h2>
+                <p id="pop-desc" style="font-size: 13px; margin: 12px 0 20px 0; color: var(--text-muted); line-height: 1.5;">Nikmati menu spesial dari Rindeveloper Template.</p>
+                <button id="pop-btn" class="btn-checkout" style="margin:0;" onclick="closePopup()">Mulai Pesan</button>
+            </div>
+        </div>
+
+        <header>
+            <div>
+                <h1>RINDEVELOPER TEMPLATE</h1>
+                <p style="font-size:10px; font-weight:500; color:#6B9EFF; letter-spacing:1.5px; margin-top:1px;">Premium Template</p>
+            </div>
+            <div class="lang-switch">
+                <button class="lang-btn active" id="btn-lang-id" onclick="setLang('id')">ID</button>
+                <button class="lang-btn" id="btn-lang-en" onclick="setLang('en')">EN</button>
+            </div>
+        </header>
+
+        <div class="nav-section">
+            <div class="flex-row">
+                <div class="card-opt active" id="type-dine" onclick="setType('Dine In', this)"><h3 id="lbl-dine">Makan di Tempat</h3></div>
+                <div class="card-opt" id="type-take" onclick="setType('Take Away', this)"><h3 id="lbl-take">Bungkus</h3></div>
+            </div>
+            <div class="flex-row" style="margin-top: 4px;">
+                <div class="tab active" id="tab-food" onclick="setCat('makanan')">Makanan</div>
+                <div class="tab" id="tab-drink" onclick="setCat('minuman')">Minuman</div>
+            </div>
+        </div>
+
+        <div class="menu-container" id="display-menu"></div>
+
+        <footer>📍 Rindeveloper Street, Tech City, Indonesia<br><br>DEV BY RINDEVELOPER</footer>
+    </div>
+</div>
+
+<div class="cart-float" id="cart-bar" onclick="openCheckout()">
+    <span id="cart-qty">0 Item</span>
+    <strong id="cart-total">Rp 0</strong>
+</div>
+
+<div class="bot-promo-bubble" id="bot-promo">
+    <button class="bubble-close" onclick="dismissPromo()">&#x2715;</button>
+    <span class="bubble-name">&#x2728; Chloe AI</span>
+    <span id="promo-text">Hmph... s-sedang kesulitan?! Jangan sungkan ya, Goshujin-sama! Aku Chloe, bisa bantu pesan atau jawab apa aja! &#x1F624;&#x1F499;</span>
+</div>
+
+<div class="bot-badge" id="bot-toggle-btn" onclick="openBotFromPromo()">
+    <img src="https://api.dicebear.com/7.x/adventurer/svg?seed=Chloe&backgroundColor=b6e3f4&hair=long19&eyes=variant12&mouth=variant04&eyebrows=variant10&skinColor=f8d25c" alt="Chloe AI">
+</div>
+
+<div class="bot-panel" id="bot-window">
+    <div class="bot-header">
+        <div style="display:flex; gap:10px; align-items:center;">
+            <img src="https://api.dicebear.com/7.x/adventurer/svg?seed=Chloe&backgroundColor=b6e3f4&hair=long19&eyes=variant12&mouth=variant04&eyebrows=variant10&skinColor=f8d25c" 
+                 style="width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,0.5);flex-shrink:0;" alt="Chloe">
+            <div>
+                <div id="lbl-bot-title" style="font-size:13px;font-weight:800;letter-spacing:0.3px;">Chloe AI ✨</div>
+                <div id="lbl-bot-sub" style="font-size:10px;opacity:0.8;font-weight:500;">● Online · Asisten Rindev Sample</div>
+            </div>
+        </div>
+        <button class="bot-close" onclick="toggleBot()">&#x2715;</button>
+    </div>
+    <div class="bot-logs" id="bot-chat-logs">
+        <div class="msg-bubble ai">Haii~!! Namaku Chloe 😤 Jangan GR dulu, aku bantu cuma karena tugasku, Goshujin-sama!<br><br>Kamu bisa tanya soal <b>menu, harga, pembayaran</b>. Kalau mau pesan, <b>bilang aja nama menunya ke aku</b> nanti aku tambahkan ke keranjang! 🛒</div>
+    </div>
+    <div class="bot-input-area">
+        <input type="text" id="bot-text-input" placeholder="Mau pesan apa? Atau tanya apa aja..." onkeypress="handleBotKey(event)">
+        <button class="bot-send" onclick="sendBotMsg()">Kirim</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="checkout-modal">
+    <div class="modal-body">
+        <h3 id="lbl-summary">Rincian & Kelola Keranjang</h3>
+        <div id="order-summary" style="margin: 15px 0; max-height: 240px; overflow-y: auto; padding-right: 4px;"></div>
+        
+        <input type="text" id="order-name" class="form-input" placeholder="Nama Pemesan (Opsional)...">
+        <textarea id="order-note" class="form-input" rows="2" placeholder="Catatan Tambahan..."></textarea>
+        
+        <p id="lbl-pay-method" style="font-weight:700; margin-top:20px; font-size:13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Metode Pembayaran:</p>
+        <button id="btn-pay-qris" class="pay-btn active" onclick="setPayment('QRIS')"><span id="lbl-pay-qris">📱 QRIS</span> <b>✔️</b></button>
+        <button id="btn-pay-transfer" class="pay-btn" onclick="setPayment('Transfer')"><span id="lbl-pay-transfer">🏦 Transfer Bank</span> <b></b></button>
+        <button id="btn-pay-tunai" class="pay-btn" onclick="setPayment('Tunai')"><span id="lbl-cash-text">💵 Tunai</span> <b></b></button>
+
+        <div id="bank-info" class="bank-box">
+            BCA: 12345 a.n Rindeveloper <button class="btn-copy" onclick="copy('12345')">Salin</button>
+        </div>
+
+        <button id="btn-checkout-modal" class="btn-checkout" onclick="prosesOrder()">PESAN SEKARANG</button>
+        <button id="btn-back-modal" onclick="closeModal()" style="width:100%; border:none; background:none; margin-top:18px; color:var(--gray); font-weight:700; font-size:13px; cursor:pointer; letter-spacing: 0.5px;">KEMBALI</button>
+    </div>
+</div>
+
+<div id="qr-view" class="fullscreen-view">
+    <div class="qr-card">
+        <h3 id="lbl-qr-title" style="margin-bottom:14px">QRIS PEMBAYARAN</h3>
+        <div class="qr-placeholder">[ UPLOAD QR HERE ]</div>
+        <p id="lbl-qr-desc" style="font-size:12px; margin:14px 0; color:var(--text-muted); line-height: 1.5;">Silakan scan dan selesaikan pembayaran.</p>
+        <button id="lbl-qr-btn" class="btn-checkout" onclick="afterQRIS()">SAYA SUDAH BAYAR</button>
+    </div>
+</div>
+
+<div id="thankyou-view" class="fullscreen-view">
+    <div class="qr-card">
+        <img src="https://uploads.onecompiler.io/44myqfdqp/44p6z6vx3/1000241561.gif" style="width: 100%; border-radius: 12px; margin-bottom: 20px;">
+        <h3 id="lbl-ty-title" style="margin-bottom:8px">Terima Kasih!</h3>
+        <p id="lbl-ty-desc" style="font-size:13px; margin:10px 0 15px 0; color:var(--text-muted); line-height: 1.5;">Pesanan Anda sedang diproses. Silakan duduk dan tunggu ya.</p>
+        <button id="lbl-ty-btn" class="btn-checkout" onclick="location.reload()">KEMBALI KE MENU AWAL</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // INITIALIZATION & DUMMY DATA
+    // ==========================================
+    let cart = []; 
+    let currentType = 'Dine In'; 
+    let payMethod = 'QRIS'; 
+    let currentLang = 'id'; 
+    let currentCat = 'makanan';
+    window.cart = cart;
+    window.currentLang = currentLang;
+
+    // Hardcoded Template Menu
+    window.dataMenu = {
+        makanan: [
+            {n: "Mie Goreng", n_en: "Fried Noodle", h: 15000, ready: true},
+            {n: "Mie Soto", n_en: "Soto Noodle", h: 15000, ready: true},
+            {n: "Mie Rendang", n_en: "Rendang Noodle", h: 18000, ready: true},
+            {n: "Snack", n_en: "Snacks", h: 10000, ready: true}
+        ],
+        minuman: [
+            {n: "Air Mineral", n_en: "Mineral Water", h: 5000, ready: true},
+            {n: "Es Teh", n_en: "Iced Tea", h: 6000, ready: true},
+            {n: "Teh Hangat", n_en: "Hot Tea", h: 5000, ready: true},
+            {n: "Jus Jeruk", n_en: "Orange Juice", h: 12000, ready: true},
+            {n: "Susu", n_en: "Milk", h: 10000, ready: true}
+        ]
+    };
+
+    // Auto-render on load
+    document.addEventListener("DOMContentLoaded", () => {
+        render();
+    });
+
+    // ==========================================
+    // UI CONTROLS & LOCALIZATION
+    // ==========================================
+    window.closePopup = () => { 
+        document.getElementById('welcome-popup').style.display = 'none'; 
+        document.body.classList.remove('no-scroll');
+    };
+
+    window.setLang = (l) => {
+        currentLang = l;
+        window.currentLang = l;
+        const texts = {
+            id: {
+                popTitle:'Selamat Datang!', popDesc:"Nikmati menu spesial dari Rindeveloper Template.", popBtn: "Mulai Pesan",
+                dine:'Makan di Tempat', take:'Bungkus', 
+                food:'Makanan', drink:'Minuman',
+                summary:'Rincian & Kelola Keranjang', namePH:'Nama Pemesan (Opsional)...', notePH:'Catatan Tambahan...',
+                payMethodLabel: 'Metode Pembayaran:', payQris: '📱 QRIS', payTrans: '🏦 Transfer Bank', payCash: '💵 Tunai',
+                btnCheckout: 'PESAN SEKARANG', btnBack: 'KEMBALI',
+                qrTitle: 'QRIS PEMBAYARAN', qrDesc: 'Silakan scan dan selesaikan pembayaran.', qrBtn: 'SAYA SUDAH BAYAR',
+                tyTitle: 'Terima Kasih!', tyDesc: 'Pesanan Anda sedang diproses. Silakan duduk dan tunggu ya.', tyBtn: 'KEMBALI KE MENU AWAL',
+                botTitle:"Chloe AI ✨", botSub:"● Online · Asisten Rindev Sample", botPH:'Mau pesan apa? Atau tanya apa aja...',
+                greet:'Haii~!! Namaku Chloe \u{1F624} Jangan GR dulu, aku bantu cuma karena tugasku, Goshujin-sama!<br><br>Kamu bisa tanya soal <b>menu, harga, pembayaran</b>. Kalau mau pesan, <b>bilang aja nama menunya ke aku</b> nanti aku tambahkan ke keranjang! \u{1F6D2}',
+                emptyCart: 'Item', totalLabel: 'Total',
+                bankInfo: 'BCA: 12345 a.n Rindeveloper <button class="btn-copy" onclick="copy(\'12345\')">Salin</button>'
+            },
+            en: {
+                popTitle:'Welcome!', popDesc:"Enjoy special menus from Rindeveloper Template.", popBtn: "Start Ordering",
+                dine:'Dine In', take:'Take Away', 
+                food:'Food', drink:'Drinks',
+                summary:'Order Summary & Cart', namePH:'Your Name (Optional)...', notePH:'Additional Notes...',
+                payMethodLabel: 'Payment Method:', payQris: '📱 QRIS', payTrans: '🏦 Bank Transfer', payCash: '💵 Cash',
+                btnCheckout: 'ORDER NOW', btnBack: 'BACK',
+                qrTitle: 'QRIS PAYMENT', qrDesc: 'Please scan the QR code to complete payment.', qrBtn: 'I HAVE PAID',
+                tyTitle: 'Thank You!', tyDesc: 'Your order is being processed. Please take a seat and wait.', tyBtn: 'BACK TO MAIN MENU',
+                botTitle:"Chloe AI ✨", botSub:"● Online · Rindev Sample Assistant", botPH:'Want to order? Or ask me anything...',
+                greet:"Hi~!! I'm Chloe \u{1F624} D-don't get the wrong idea, I only help because it's my job, Goshujin-sama!<br><br>Ask me anything about the <b>menu, prices, or payment</b>. To order, just <b>tell me the item name</b> and I'll add it to your cart! \u{1F6D2}",
+                emptyCart: 'Items', totalLabel: 'Total',
+                bankInfo: 'BCA: 12345 a.n Rindeveloper <button class="btn-copy" onclick="copy(\'12345\')">Copy</button>'
+            }
+        };
+        const t = texts[l] || texts['id'];
+        
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.id.includes(l)));
+        
+        document.getElementById('pop-title').innerText = t.popTitle;
+        document.getElementById('pop-desc').innerText = t.popDesc;
+        document.getElementById('pop-btn').innerText = t.popBtn;
+        document.getElementById('lbl-dine').innerText = t.dine;
+        document.getElementById('lbl-take').innerText = t.take;
+        document.getElementById('tab-food').innerText = t.food;
+        document.getElementById('tab-drink').innerText = t.drink;
+        document.getElementById('lbl-summary').innerText = t.summary;
+        document.getElementById('order-name').placeholder = t.namePH;
+        document.getElementById('order-note').placeholder = t.notePH;
+        
+        document.getElementById('lbl-pay-method').innerText = t.payMethodLabel;
+        document.getElementById('lbl-pay-qris').innerText = t.payQris;
+        document.getElementById('lbl-pay-transfer').innerText = t.payTrans;
+        document.getElementById('lbl-cash-text').innerText = t.payCash;
+        document.getElementById('btn-checkout-modal').innerText = t.btnCheckout;
+        document.getElementById('btn-back-modal').innerText = t.btnBack;
+        document.getElementById('bank-info').innerHTML = t.bankInfo;
+
+        document.getElementById('lbl-qr-title').innerText = t.qrTitle;
+        document.getElementById('lbl-qr-desc').innerText = t.qrDesc;
+        document.getElementById('lbl-qr-btn').innerText = t.qrBtn;
+        document.getElementById('lbl-ty-title').innerText = t.tyTitle;
+        document.getElementById('lbl-ty-desc').innerText = t.tyDesc;
+        document.getElementById('lbl-ty-btn').innerText = t.tyBtn;
+        
+        document.getElementById('lbl-bot-title').innerText = t.botTitle;
+        document.getElementById('lbl-bot-sub').innerText = t.botSub;
+        document.getElementById('bot-text-input').placeholder = t.botPH;
+        
+        const logs = document.getElementById('bot-chat-logs');
+        if (logs && logs.querySelectorAll('.msg-bubble').length <= 1) {
+            logs.innerHTML = '<div class="msg-bubble ai">' + t.greet + '</div>';
+        }
+        
+        render(); 
+        updateCart();
+        if (document.getElementById('checkout-modal').style.display === 'flex') {
+            openCheckout(); 
+        }
+    };
+
+    window.setType = (t, el) => { 
+        currentType = t; 
+        document.querySelectorAll('.card-opt').forEach(c => c.classList.remove('active')); 
+        el.classList.add('active'); 
+    };
+    
+    window.setCat = (c) => {
+        currentCat = c;
+        document.getElementById('tab-food').classList.toggle('active', c === 'makanan');
+        document.getElementById('tab-drink').classList.toggle('active', c === 'minuman');
+        render();
+    };
+
+    window.render = () => {
+        const list = window.dataMenu[currentCat];
+        document.getElementById('display-menu').innerHTML = list.map(m => `
+            <div class="menu-card" style="${m.ready ? '' : 'opacity: 0.45; filter: grayscale(80%);'}">
+                <div class="menu-info">
+                    <h4>${window.currentLang==='id'?m.n:m.n_en}</h4>
+                    <p>Rp ${m.h.toLocaleString('id-ID')}</p>
+                </div>
+                ${m.ready ? 
+                    `<button class="btn-add" onclick="add('${m.n}','${m.n_en}',${m.h})">+</button>` : 
+                    `<span style="font-weight:700; color:#EF4444; font-size:13px; padding: 5px 8px; background: #FEE2E2; border-radius: 6px;">${window.currentLang==='id'?'Habis':'Sold Out'}</span>`
+                }
+            </div>`).join('');
+    };
+
+    // ==========================================
+    // CART & CHECKOUT
+    // ==========================================
+    window.add = (n, ne, h) => {
+        const existing = window.cart.find(item => item.n === n);
+        if (existing) { existing.qty++; } 
+        else { window.cart.push({n, ne, h, qty: 1}); }
+        updateCart();
+    };
+
+    window.changeQty = (n, delta) => {
+        const item = window.cart.find(x => x.n === n);
+        if (item) {
+            item.qty += delta;
+            if (item.qty <= 0) { window.cart = window.cart.filter(x => x.n !== n); }
+        }
+        updateCart();
+        if (document.getElementById('checkout-modal').style.display === 'flex') openCheckout();
+    };
+
+    window.removeGroup = (n) => {
+        window.cart = window.cart.filter(x => x.n !== n);
+        updateCart();
+        if (document.getElementById('checkout-modal').style.display === 'flex') openCheckout();
+    };
+
+    function updateCart() {
+        const totalItems = window.cart.reduce((sum, item) => sum + item.qty, 0);
+        const totalPrice = window.cart.reduce((sum, item) => sum + (item.h * item.qty), 0);
+        
+        document.getElementById('cart-bar').style.display = totalItems ? 'flex' : 'none';
+        const itemTxt = window.currentLang === 'en' && totalItems > 1 ? 'Items' : 'Item';
+        document.getElementById('cart-qty').innerText = totalItems + ' ' + itemTxt;
+        document.getElementById('cart-total').innerText = 'Rp ' + totalPrice.toLocaleString('id-ID');
+    }
+
+    window.openCheckout = () => {
+        if (window.cart.length === 0) { closeModal(); return; }
+        dismissPromo();
+        document.getElementById('bot-window').style.display = 'none';
+        document.getElementById('bot-toggle-btn').style.display = 'none';
+        
+        const totalLabel = window.currentLang === 'en' ? 'Total' : 'Total';
+
+        const summaryHTML = window.cart.map(i => `
+            <div class="cart-item-row">
+                <div class="cart-item-info">
+                    <h5>${window.currentLang==='id'?i.n:i.ne}</h5>
+                    <p>Rp ${(i.h * i.qty).toLocaleString('id-ID')}</p>
+                </div>
+                <div class="cart-control">
+                    <button class="btn-qty minus" onclick="changeQty('${i.n}', -1)">-</button>
+                    <span style="font-size:13px; font-weight:700; width:20px; text-align:center;">${i.qty}</span>
+                    <button class="btn-qty plus" onclick="changeQty('${i.n}', 1)">+</button>
+                    <button class="btn-del" onclick="removeGroup('${i.n}')">✕</button>
+                </div>
+            </div>
+        `).join('') + `
+            <hr style="margin:14px 0; border:0; border-top:1px dashed #E2E8F0;">
+            <b style="display:flex; justify-content:space-between; color:var(--primary); font-size:15px; font-weight:700;">
+               ${totalLabel} <span>Rp ${window.cart.reduce((s,x)=>s+(x.h*x.qty),0).toLocaleString('id-ID')}</span>
+            </b>`;
+            
+        document.getElementById('order-summary').innerHTML = summaryHTML;
+        document.getElementById('checkout-modal').style.display = 'flex';
+    };
+
+    window.setPayment = (m) => {
+        payMethod = m;
+        ['qris','transfer','tunai'].forEach(p => {
+            const btn = document.getElementById('btn-pay-'+p);
+            btn.classList.toggle('active', p === m.toLowerCase());
+            btn.querySelector('b').innerText = p === m.toLowerCase() ? '✔️' : '';
+        });
+        document.getElementById('bank-info').style.display = m === 'Transfer' ? 'block' : 'none';
+    };
+
+    window.copy = (v) => { navigator.clipboard.writeText(v); alert(window.currentLang === 'id' ? 'Disalin!' : 'Copied!'); };
+    
+    window.closeModal = () => { 
+        document.getElementById('checkout-modal').style.display = 'none';
+        document.getElementById('bot-toggle-btn').style.display = 'flex';
+    };
+
+    window.prosesOrder = () => {
+        // Karena Firebase sudah dihapus, kita simulasikan proses sukses.
+        document.getElementById('checkout-modal').style.display = 'none';
+        
+        // Membuka halaman sesuai metode pembayaran
+        if(payMethod === 'QRIS') {
+            document.getElementById('qr-view').style.display = 'flex';
+        } else {
+            document.getElementById('thankyou-view').style.display = 'flex';
+        }
+        
+        // Clear Keranjang untuk Template
+        window.cart = []; 
+        updateCart();
+    };
+    
+    window.afterQRIS = () => {
+        document.getElementById('qr-view').style.display = 'none';
+        document.getElementById('thankyou-view').style.display = 'flex';
+    };
+
+    // ==========================================
+    // CHLOE AI - BASIC/OFFLINE MODE
+    // ==========================================
+    window.toggleBot = () => {
+        const win = document.getElementById('bot-window');
+        win.style.display = (win.style.display === 'none' || win.style.display === '') ? 'flex' : 'none';
+        dismissPromo();
+    };
+
+    window.dismissPromo = () => {
+        const promo = document.getElementById('bot-promo');
+        if (promo) promo.classList.remove('show');
+    };
+
+    window.openBotFromPromo = () => {
+        dismissPromo();
+        document.getElementById('bot-window').style.display = 'flex';
+    };
+
+    setTimeout(() => {
+        const promo = document.getElementById('bot-promo');
+        const botWin = document.getElementById('bot-window');
+        if (promo && (!botWin || botWin.style.display !== 'flex')) {
+            const lang = window.currentLang || 'id';
+            const promoTextEl = document.getElementById('promo-text');
+            if (promoTextEl) {
+                promoTextEl.innerHTML = lang === 'en'
+                    ? "Hmph... need help?! D-don't hesitate, Goshujin-sama! I'm Chloe, here to help you order or answer anything! &#x1F624;&#x1F499;"
+                    : "Hmph... s-sedang kesulitan?! Jangan sungkan ya, Goshujin-sama! Aku Chloe, bisa bantu pesan atau jawab apa aja! &#x1F624;&#x1F499;";
+            }
+            promo.classList.add('show');
+            setTimeout(() => dismissPromo(), 8000);
+        }
+    }, 4000);
+
+    window.handleBotKey = (e) => { if(e.key === 'Enter') sendBotMsg(); };
+
+    function tryAutoOrder(text) {
+        if (!window.dataMenu) return null;
+        const lower = text.toLowerCase().trim();
+        const allItems = [...window.dataMenu.makanan, ...window.dataMenu.minuman];
+
+        const exactMatches = allItems.filter(item => {
+            if (!item.ready) return false;
+            return lower.includes(item.n.toLowerCase()) || lower.includes(item.n_en.toLowerCase());
+        });
+
+        if (exactMatches.length > 0) {
+            exactMatches.sort((a, b) => b.n.length - a.n.length);
+            return [exactMatches[0]];
+        }
+        return null;
+    }
+
+    function parseQty(text) {
+        const m = text.match(/(\d+)\s*(x|pcs|porsi|gelas|mangkok|buah)?/i);
+        return m ? Math.min(parseInt(m[1]), 10) : 1;
+    }
+
+    window.sendBotMsg = () => {
+        const input = document.getElementById('bot-text-input');
+        const text = input.value.trim();
+        if(!text) return;
+
+        const logs = document.getElementById('bot-chat-logs');
+        
+        // Print User Message
+        logs.innerHTML += `<div class="msg-bubble user">${text}</div>`;
+        input.value = '';
+        logs.scrollTop = logs.scrollHeight;
+
+        // Auto Order Logic
+        const orderKeywords = ['pesan', 'order', 'mau', 'tambah', 'kasih', 'beli', 'minta', 'want', 'buy', 'add'];
+        const isOrderIntent = orderKeywords.some(k => text.toLowerCase().includes(k));
+        const foundItems = isOrderIntent ? tryAutoOrder(text) : null;
+
+        let addedContextHTML = '';
+
+        if (isOrderIntent && foundItems && foundItems.length > 0) {
+            const qty = parseQty(text);
+            const item = foundItems[0];
+            const existing = window.cart.find(c => c.n === item.n);
+            if (existing) { existing.qty += qty; }
+            else { window.cart.push({n: item.n, ne: item.n_en, h: item.h, qty}); }
+            updateCart();
+
+            const displayName = window.currentLang === 'en' ? item.n_en : item.n;
+            const addedText = window.currentLang === 'en' ? 'Added to cart' : 'Ditambahkan ke keranjang';
+            
+            addedContextHTML = `<br><br><div style="border:1px solid rgba(47,107,255,0.3);background:#EBF1FF;padding:8px;border-radius:6px;margin-top:5px;color:#1E293B;">🛒 <b>${addedText}:</b><br>✅ ${displayName} x${qty}</div>`;
+        }
+
+        // Show Typing Indicator
+        const typingId = 'typing-' + Date.now();
+        const typingText = window.currentLang === 'en' ? 'Typing...' : 'Sedang mengetik...';
+        logs.innerHTML += `<div class="msg-bubble ai typing-indicator" id="${typingId}">${typingText}</div>`;
+        logs.scrollTop = logs.scrollHeight;
+
+        // Simulate Network Delay & Generate Basic AI Response
+        setTimeout(() => {
+            let reply = generateBasicResponse(text.toLowerCase());
+            reply += addedContextHTML;
+
+            const typingElement = document.getElementById(typingId);
+            if(typingElement) {
+                typingElement.classList.remove('typing-indicator');
+                typingElement.innerHTML = reply;
+            }
+            logs.scrollTop = logs.scrollHeight;
+        }, 800);
+    };
+
+    function generateBasicResponse(msg) {
+        const l = window.currentLang;
+        const totalItems = window.cart.reduce((sum, item) => sum + item.qty, 0);
+        const totalPrice = window.cart.reduce((sum, item) => sum + (item.h * item.qty), 0);
+
+        if (msg.includes('halo') || msg.includes('hai') || msg.includes('hei') || msg.includes('hello') || msg.includes('hi')) {
+            return l === 'en' ? "Hmph! Hi, Goshujin-sama. What do you want to order?" : "Hmph! Hai, Goshujin-sama. Mau pesan apa? Langsung sebutin aja menunya!";
+        }
+        if (msg.includes('menu') || msg.includes('makan') || msg.includes('minum') || msg.includes('food') || msg.includes('drink')) {
+            return l === 'en' 
+                ? "We have Fried Noodle, Soto Noodle, Rendang Noodle, Snacks, Mineral Water, Iced Tea, Hot Tea, Orange Juice, and Milk. Hurry up and pick, Goshujin-sama!" 
+                : "Kita punya Mie Goreng, Mie Soto, Mie Rendang, Snack, Air Mineral, Es Teh, Teh Hangat, Jus Jeruk, dan Susu. Buruan pilih, Goshujin-sama!";
+        }
+        if (msg.includes('keranjang') || msg.includes('total') || msg.includes('bayar') || msg.includes('cart') || msg.includes('pay')) {
+            if (totalItems === 0) return l === 'en' ? "Your cart is completely empty! Order something, Goshujin-sama!" : "Keranjangmu masih kosong! Pesan sesuatu dong, Goshujin-sama!";
+            return l === 'en' 
+                ? `Your total is Rp ${totalPrice.toLocaleString('id-ID')} for ${totalItems} items. Hurry up and pay!`
+                : `Total belanjamu Rp ${totalPrice.toLocaleString('id-ID')} dari ${totalItems} item. Cepetan bayar sana, Goshujin-sama!`;
+        }
+        if (msg.includes('terima kasih') || msg.includes('makasih') || msg.includes('thanks') || msg.includes('thank')) {
+            return l === 'en' ? "H-hmph! You're welcome. It's not like I enjoyed helping you or anything!" : "H-hmph! Sama-sama. B-bukan berarti aku senang melayanimu lho ya!";
+        }
+        if (msg.includes('pesan') || msg.includes('mau') || msg.includes('beli') || msg.includes('order') || msg.includes('want')) {
+            return l === 'en' ? "What do you want to order? Say the exact menu name, Goshujin-sama!" : "Kamu mau pesan apa? Sebutin nama menunya yang bener dong, Goshujin-sama!";
+        }
+
+        return l === 'en' 
+            ? "Huh? What are you saying? My AI brain is in basic template mode. Just ask me about 'menu' or 'cart', Goshujin-sama!"
+            : "Haa? Ngomong apa sih? Otak AI-ku cuma versi basic (Template Mode). Tanya yang jelas soal 'menu' atau 'keranjang' aja, Goshujin-sama!";
+    }
+</script>
+</body>
+</html>
